@@ -252,12 +252,14 @@ h2{margin:.2em 0 .4em;font:400 clamp(30px,9vw,42px)/1.08 var(--serif);color:var(
 
 <!-- 3. festivities -->
 <style>
-.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:26px 0 34px;margin:10px -22px 0;perspective:1000px}
+.car{display:flex;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;scroll-snap-type:x mandatory;scrollbar-width:none;padding:26px 0 34px;margin:10px -22px 0;perspective:1000px}
 .car::-webkit-scrollbar{display:none}
-.car>*{flex:0 0 min(70vw,290px);scroll-snap-align:center;scroll-snap-stop:always;margin:0 -4px;will-change:transform}
+.car>*{flex:0 0 min(70vw,290px);scroll-snap-align:center;scroll-snap-stop:always;margin:0 -4px;transform-style:preserve-3d}
+.slot>*{will-change:transform,opacity;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .car .pad{flex:0 0 calc(50% - min(35vw,145px));scroll-snap-align:none}
 .fc{position:relative;aspect-ratio:3/4.3;border-radius:22px;overflow:hidden;background:#eee;box-shadow:0 16px 34px rgba(74,18,32,.22);text-align:left;color:#fff}
-.fc.far,.ph.far{filter:blur(1.6px)}
+.fc.far,.ph.far{filter:blur(1.5px)}
+.veil{position:absolute;inset:0;background:#fbf6ee;opacity:0;pointer-events:none;z-index:2;border-radius:inherit}
 .fc>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .fc .ov{position:absolute;inset:auto 10px 10px;padding:16px 16px 14px;border-radius:16px;background:rgba(251,246,238,.9);color:var(--ink)}
 .fc .ic{position:absolute;top:14px;left:14px;width:52px;height:52px;border-radius:50%;background:rgba(251,246,238,.92);display:grid;place-items:center;box-shadow:0 0 0 1px var(--gold)}
@@ -300,7 +302,7 @@ h2{margin:.2em 0 .4em;font:400 clamp(30px,9vw,42px)/1.08 var(--serif);color:var(
 .ph::after{content:"";position:absolute;inset:8px;border:1px solid rgba(232,211,160,.8);border-radius:12px;pointer-events:none}
 .ph figcaption{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 18px;background:linear-gradient(transparent,rgba(58,14,24,.78));color:#fbf1df;font:italic 400 17px/1.3 var(--serif);text-align:center}
 .ph figcaption small{display:block;font:400 12px var(--sans);font-style:normal;color:#e8d3a0;margin-top:3px}
-#scar figure{margin:0 -4px}
+#scar figure{margin:0}
 </style>
 <section id="story">
   <div class="eyebrow bi">हमारी कहानी</div>
@@ -508,7 +510,7 @@ function soft(img,w,h,blur){ // smooth blur done once: progressive halving down,
   let c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
   if(!blur)return c;
   const fc=document.createElement('canvas');fc.width=w;fc.height=h;const fx2=fc.getContext('2d');
-  if('filter' in fx2){const pad=blur*1.2;fx2.filter=`blur(${(w/blur/2.2).toFixed(1)}px)`;fx2.drawImage(c,w*.16,h*.16,w*.68,h*.68);if(fx2.getImageData(w/2|0,h/2|0,1,1).data[3]>0)return fc}
+  if('filter' in fx2){const pad=blur*1.2;fx2.filter=`blur(${(w/blur/2.2).toFixed(1)}px)`;const ins=w===h?.16:0;if(!ins)fx2.drawImage(c,0,0);fx2.filter=`blur(${(w/blur/2.2).toFixed(1)}px)`;fx2.drawImage(c,w*ins,h*ins,w*(1-2*ins),h*(1-2*ins));if(fx2.getImageData(w/2|0,h/2|0,1,1).data[3]>0)return fc}
   let cw=w,ch=h;const steps=[];
   while(cw/2>=w/blur&&cw>16){const n=document.createElement('canvas');n.width=cw=Math.round(cw/2);n.height=ch=Math.round(ch/2);const x=n.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,cw,ch);c=n}
   while(cw*2<=w){const n=document.createElement('canvas');n.width=cw*=2;n.height=ch*=2;const x=n.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,cw,ch);c=n}
@@ -538,7 +540,7 @@ async function build(){
     step(rasterJPG(ASSET.hero,960,48).then(u=>SPR.heroBlur=u)),
     step(Promise.all([3,4,5,4,3,5,4].map((n,i)=>raster(svgURI(garlandSVG(n)),80,(n*34+24)*2,0).then(r=>r.url))).then(a=>SPR.gar=a)),
     step(Promise.all(['#e98aa0','#f4b6c2','#c9455f','#f6d0a0'].map(c=>loadImg(svgURI(petalSVG(c))))).then(a=>SPR.petals=a)),
-    step(Promise.all(FEST.map(f=>raster(svgURI(scene(f.k)),300,430,3).then(r=>r.url))).then(a=>SPR.scenes=a)),
+    step(Promise.all(FEST.map(f=>raster(svgURI(scene(f.k)),600,860,180).then(r=>r.url))).then(a=>SPR.scenes=a)),
     step(Promise.all(Object.keys(ASSET).map(k=>loadImg(ASSET[k]).then(i=>i.decode&&i.decode().catch(()=>{}))))),
     step(new Promise(res=>{try{const bin=atob(SONG_B64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);audio.src=URL.createObjectURL(new Blob([u],{type:'audio/mpeg'}));let ok=false;const fin=()=>{if(!ok){ok=true;res()}};audio.addEventListener('canplaythrough',fin,{once:true});audio.addEventListener('loadedmetadata',fin,{once:true});audio.load();setTimeout(fin,2500)}catch(e){res()}}))
   ];
@@ -558,9 +560,9 @@ function assemble(){
   typeName($('#n1'),'चि॰','Aditya Jaiswal');typeName($('#n2'),'आयु॰','Sneha Jaiswal');
   // festivities x3 for looping
   const fcard=(f,i)=>`<article class="fc" data-i="${i}"><img src="${SPR.scenes[i]}" alt=""><div class="ic">${ICON[f.k]}</div><div class="ov"><h3>${f.hi}</h3><div class="en">${f.en}</div><div class="row">${ico('cal')}<span>${f.day}</span></div>${f.time?`<div class="row">${ico('clock')}<span>${f.time}</span></div>`:''}${f.place?`<div class="row">${ico('pin')}<span>${f.place}</span></div>`:''}<div class="row dc">${ico('dress')}<span>${f.dress}</span><span class="sw">${f.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</span></div></div></article>`;
-  $('#fcar').innerHTML='<div class="pad"></div>'+[0,1,2].map(()=>FEST.map(fcard).join('')).join('')+'<div class="pad"></div>';
+  $('#fcar').innerHTML='<div class="pad"></div>'+[0,1,2].map(()=>FEST.map((f,i)=>'<div class="slot">'+fcard(f,i)+'</div>').join('')).join('')+'<div class="pad"></div>';
   const pcard=(s,i)=>`<figure class="ph" data-i="${i}"><img src="${ASSET[s[0]]}" alt="${s[1]}" style="object-position:${s[0]==='p1'?'48% 40%':'50% 30%'}" loading="eager"><figcaption>${s[1]}<small>${s[2]}</small></figcaption></figure>`;
-  $('#scar').innerHTML='<div class="pad"></div>'+[0,1,2].map(()=>STORY.map(pcard).join('')).join('')+'<div class="pad"></div>';
+  $('#scar').innerHTML='<div class="pad"></div>'+[0,1,2].map(()=>STORY.map((s2,i)=>'<div class="slot">'+pcard(s2,i)+'</div>').join('')).join('')+'<div class="pad"></div>';
   // sparkles
   const g=$('#gcard');for(let i=0;i<14;i++){const s=document.createElement('i');s.className='spk';s.style.cssText=`left:${8+Math.random()*84}%;top:${6+Math.random()*88}%;animation-delay:${(Math.random()*2.4).toFixed(2)}s`;g.appendChild(s)}
   // calendar link
@@ -661,29 +663,40 @@ function tick(){let d=Math.max(0,WED-Date.now());const D=Math.floor(d/864e5);d-=
 
 /* ---------- 3D looping carousels (native scroll-snap) ---------- */
 function carousel(car,n,dots,prev,next){
-  const items=()=>[...car.children].filter(c=>!c.classList.contains('pad'));
+  const its=[...car.children].filter(c=>!c.classList.contains('pad')),cards=its.map(s2=>s2.firstElementChild);
   dots.innerHTML=Array.from({length:n},()=>'<i></i>').join('');const ds=[...dots.children];
-  let raf=0,cur=-1,settle;
-  const center=el=>el.offsetLeft+el.offsetWidth/2-car.clientWidth/2;
-  function draw(){raf=0;const c=car.scrollLeft+car.clientWidth/2,its=items();let best=0,bd=1e9;
-    its.forEach((el,i)=>{const w=el.offsetWidth,d=(el.offsetLeft+w/2-c)/w,ad=Math.abs(d);if(ad<bd){bd=ad;best=i}
-      if(ad>2.2){el.style.transform='';return}
-      el.style.transform=`translateZ(${(-ad*120).toFixed(1)}px) rotateY(${(-d*32).toFixed(1)}deg) scale(${(1-Math.min(ad,1.5)*.12).toFixed(3)})`;el.style.zIndex=10-Math.round(ad*3);el.style.opacity=(1-Math.min(ad,1.6)*.35).toFixed(2);el.classList.toggle('far',ad>.5)});
-    const k=best%n;if(k!==cur){cur=k;ds.forEach((d,i)=>d.classList.toggle('on',i===k))}
-    if(!anim&&!touching){clearTimeout(settle);settle=setTimeout(loopFix,220)}}
-  let anim=0,touching=false,target=-1;
-  function loopFix(){if(anim||touching)return;const its=items(),c=car.scrollLeft+car.clientWidth/2;let b=0,bd=1e9;its.forEach((el,i)=>{const d=Math.abs(el.offsetLeft+el.offsetWidth/2-c);if(d<bd){bd=d;b=i}});if(bd>4)return;if(b<n||b>=2*n){car.style.scrollSnapType='none';car.scrollLeft=center(its[n+b%n]);requestAnimationFrame(()=>{car.style.scrollSnapType='';draw()})}}
-  car.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(draw)},{passive:true});
-  car.addEventListener('touchstart',()=>{touching=true},{passive:true});
-  car.addEventListener('touchend',()=>{touching=false;clearTimeout(settle);settle=setTimeout(loopFix,260)},{passive:true});
+  let geo=[],half=0,W=1,raf=0,cur=-1,anim=0,target=-1,settle=0,touching=false,lastD=[];
+  // geometry is read once (and on resize), never during a swipe
+  const measure=()=>{half=car.clientWidth/2;geo=its.map(el=>el.offsetLeft+el.offsetWidth/2);W=its[0].offsetWidth||1};
+  const center=i=>geo[i]-half;
+  const nearest=()=>{const c=car.scrollLeft+half;let b=0,bd=1e9;for(let i=0;i<geo.length;i++){const d=Math.abs(geo[i]-c);if(d<bd){bd=d;b=i}}return [b,bd]};
+  function draw(){raf=0;const c=car.scrollLeft+half;
+    for(let i=0;i<its.length;i++){const d=(geo[i]-c)/W,ad=d<0?-d:d;
+      if(ad>2.4){if(lastD[i]!==9){cards[i].style.transform='translateZ(-260px)';cards[i].style.opacity='0';lastD[i]=9}continue}
+      const q=Math.round(d*200)/200;if(q===lastD[i])continue;lastD[i]=q;
+      cards[i].style.transform=`translate3d(0,0,${(-ad*120).toFixed(1)}px) rotateY(${(-d*32).toFixed(1)}deg) scale(${(1-Math.min(ad,1.5)*.12).toFixed(3)})`;
+      cards[i].style.opacity=(1-Math.min(ad,1.6)*.35).toFixed(2)}
+    const k=nearest()[0]%n;if(k!==cur){cur=k;ds.forEach((d,i)=>d.classList.toggle('on',i===k))}}
+  // neighbour blur only once the carousel is at rest (blur never changes mid-swipe)
+  function rest(){const [b]=nearest();cards.forEach((el,i)=>el.classList.toggle('far',i!==b));}
+  function unrest(){cards.forEach(el=>el.classList.remove('far'))}
+  function loopFix(){if(anim||touching)return;const [b,bd]=nearest();if(bd>3){settle=setTimeout(loopFix,120);return}
+    if(b<n||b>=2*n){car.style.scrollSnapType='none';car.scrollLeft=center(n+b%n);void car.offsetWidth;car.style.scrollSnapType='';draw()}
+    rest()}
+  const onSettle=()=>{clearTimeout(settle);settle=setTimeout(loopFix,90)};
+  car.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(draw);if(!anim){clearTimeout(settle);if(!('onscrollend' in window))settle=setTimeout(loopFix,320)}},{passive:true});
+  if('onscrollend' in window)car.addEventListener('scrollend',onSettle);
+  car.addEventListener('touchstart',()=>{touching=true;clearTimeout(settle);unrest()},{passive:true});
+  car.addEventListener('pointerdown',()=>unrest(),{passive:true});
+  car.addEventListener('touchend',()=>{touching=false;clearTimeout(settle);settle=setTimeout(loopFix,350)},{passive:true});
+  car.addEventListener('touchcancel',()=>{touching=false;clearTimeout(settle);settle=setTimeout(loopFix,350)},{passive:true});
   const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-  function glide(to){cancelAnimationFrame(anim);const from=car.scrollLeft,st=performance.now(),dur=560;car.style.scrollSnapType='none';
-    const f=n2=>{const k=Math.min(1,(n2-st)/dur);car.scrollLeft=from+(to-from)*ease(k);if(k<1)anim=requestAnimationFrame(f);else{anim=0;car.style.scrollSnapType='';draw();loopFix()}};anim=requestAnimationFrame(f)}
-  const go=dir=>{const its=items();if(target<0||!anim){const c=car.scrollLeft+car.clientWidth/2;let b=0,bd=1e9;its.forEach((el,i)=>{const d=Math.abs(el.offsetLeft+el.offsetWidth/2-c);if(d<bd){bd=d;b=i}});target=b}
-    target=Math.max(0,Math.min(its.length-1,target+dir));glide(center(its[target]))};
+  function glide(to){cancelAnimationFrame(anim);unrest();const from=car.scrollLeft,st=performance.now(),dur=520;car.style.scrollSnapType='none';
+    const f=t=>{const k=Math.min(1,(t-st)/dur);car.scrollLeft=from+(to-from)*ease(k);if(k<1)anim=requestAnimationFrame(f);else{anim=0;car.style.scrollSnapType='';draw();loopFix()}};anim=requestAnimationFrame(f)}
+  const go=dir=>{if(target<0||!anim)target=nearest()[0];target=Math.max(0,Math.min(its.length-1,target+dir));glide(center(target))};
   prev.addEventListener('click',()=>go(-1));next.addEventListener('click',()=>go(1));
   car.tabIndex=0;car.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}if(e.key==='ArrowRight'){e.preventDefault();go(1)}});
-  const init=()=>{car.style.scrollSnapType='none';car.scrollLeft=center(items()[n]);requestAnimationFrame(()=>{car.style.scrollSnapType='';draw()})};
+  const init=()=>{measure();lastD=[];car.style.scrollSnapType='none';car.scrollLeft=center(n);void car.offsetWidth;car.style.scrollSnapType='';draw();rest()};
   init();addEventListener('resize',()=>{clearTimeout(car._r);car._r=setTimeout(init,200)});
 }
 
